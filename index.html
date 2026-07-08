@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DSN Group — Партнёрский калькулятор</title>
+<style>
+  :root{
+    --dark:#171B26;
+    --dark2:#222836;
+    --red:#E3232B;      --red-tint:#FCE9EA;
+    --gold:#C99A2E;      --gold-tint:#FAF3E2;
+    --blue:#2E75B6;      --blue-tint:#E8F1FA;
+    --amber:#B45309;     --amber-tint:#FDF1DE;
+    --bg:#FFFFFF;
+    --panel:#F5F6F8;
+    --text:#232733;
+    --muted:#6B7280;
+    --line:#E3E5EA;
+  }
+  *{box-sizing:border-box;}
+  body{
+    font-family:Arial, "Helvetica Neue", sans-serif;
+    background:var(--panel);
+    color:var(--text);
+    margin:0;
+    padding:0 0 60px;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ---------- header ---------- */
+  .topbar{background:var(--dark); padding:34px 20px 26px; text-align:center;}
+  .wordmark{font-size:22px; font-weight:700; letter-spacing:3px; color:#fff;}
+  .wordmark span{color:var(--red);}
+  .kicker{margin-top:10px; font-size:11px; font-weight:700; letter-spacing:2.5px; color:var(--red); text-transform:uppercase;}
+  .h1{margin:10px auto 0; max-width:560px; font-size:26px; font-weight:700; color:#fff; line-height:1.3;}
+  .h1-sub{margin:10px auto 0; max-width:520px; font-size:14.5px; color:#AEB6C4; line-height:1.5;}
+
+  /* ---------- tabs ---------- */
+  .wrap{max-width:780px; margin:0 auto; padding:0 20px;}
+  .tabbar{
+    display:flex; gap:8px; flex-wrap:wrap;
+    margin:-22px 0 0; padding:10px; background:#fff;
+    border-radius:14px; box-shadow:0 10px 30px -12px rgba(23,27,38,0.18);
+    position:relative; z-index:2;
+  }
+  .tab-btn{
+    flex:1 1 auto; min-width:140px;
+    padding:12px 14px;
+    border:none; border-radius:9px;
+    background:transparent;
+    font-family:inherit; font-size:12.5px; font-weight:700;
+    color:var(--muted);
+    cursor:pointer;
+    text-align:center;
+    transition:background .15s, color .15s;
+  }
+  .tab-btn .tab-num{display:block; font-size:9.5px; letter-spacing:1.5px; opacity:.75; margin-bottom:2px; text-transform:uppercase;}
+  .tab-btn.active{color:#fff;}
+  .tab-btn[data-accent="red"].active{background:var(--red);}
+  .tab-btn[data-accent="gold"].active{background:var(--gold);}
+  .tab-btn[data-accent="blue"].active{background:var(--blue);}
+  .tab-btn[data-accent="amber"].active{background:var(--amber);}
+  .tab-btn:not(.active):hover{background:var(--panel); color:var(--text);}
+
+  /* ---------- scenario panel ---------- */
+  .panel{display:none;}
+  .panel.active{display:block; animation:fade .2s ease;}
+  @keyframes fade{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);}}
+
+  .scenario{
+    background:var(--bg);
+    border-radius:14px;
+    padding:26px 28px 24px;
+    margin-top:18px;
+    box-shadow:0 10px 30px -12px rgba(23,27,38,0.14);
+    border-top:4px solid var(--red);
+  }
+  .panel[data-accent="gold"] .scenario{border-top-color:var(--gold);}
+  .panel[data-accent="blue"] .scenario{border-top-color:var(--blue);}
+  .panel[data-accent="amber"] .scenario{border-top-color:var(--amber);}
+
+  .scenario-eyebrow{font-size:10.5px; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:var(--red);}
+  .panel[data-accent="gold"] .scenario-eyebrow{color:var(--gold);}
+  .panel[data-accent="blue"] .scenario-eyebrow{color:var(--blue);}
+  .panel[data-accent="amber"] .scenario-eyebrow{color:var(--amber);}
+
+  .scenario-title{margin:6px 0 2px; font-size:20px; font-weight:700; color:var(--text);}
+  .scenario-tag{display:inline-block; margin-top:8px; padding:4px 11px; border-radius:20px; background:var(--red-tint); color:var(--red); font-size:12px; font-weight:700;}
+  .panel[data-accent="gold"] .scenario-tag{background:var(--gold-tint); color:#8a6a1f;}
+  .panel[data-accent="blue"] .scenario-tag{background:var(--blue-tint); color:var(--blue);}
+  .panel[data-accent="amber"] .scenario-tag{background:var(--amber-tint); color:var(--amber);}
+
+  .scenario-desc{margin:14px 0 20px; font-size:13.5px; color:var(--muted); line-height:1.55;}
+
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:16px 18px;}
+  .field label{display:block; font-size:12.5px; font-weight:700; color:var(--text); margin-bottom:6px;}
+  .field .unit{font-weight:400; color:var(--muted);}
+  .field input{
+    width:100%; padding:11px 12px;
+    border:1.5px solid var(--line); border-radius:8px;
+    font-size:15px; font-family:inherit; color:var(--text);
+    background:var(--panel); outline:none;
+    transition:border-color .15s, background .15s;
+  }
+  .panel[data-accent="red"] .field input:focus{border-color:var(--red); background:#fff;}
+  .panel[data-accent="gold"] .field input:focus{border-color:var(--gold); background:#fff;}
+  .panel[data-accent="blue"] .field input:focus{border-color:var(--blue); background:#fff;}
+  .panel[data-accent="amber"] .field input:focus{border-color:var(--amber); background:#fff;}
+
+  .result{margin-top:22px; padding:18px 20px; border-radius:10px; background:var(--dark); text-align:center;}
+  .result-label{font-size:10.5px; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:#8A93A6;}
+  .result-value{font-size:34px; font-weight:700; color:var(--red); margin:8px 0 4px; font-variant-numeric:tabular-nums;}
+  .panel[data-accent="gold"] .result-value{color:var(--gold);}
+  .panel[data-accent="blue"] .result-value{color:#5B9BD9;}
+  .panel[data-accent="amber"] .result-value{color:#E8A648;}
+
+  .result-row{display:flex; align-items:stretch;}
+  .result-stat{flex:1 1 50%; min-width:0;}
+  .result-stat .result-value{font-size:28px;}
+  .result-divider{width:1px; background:#333A48; margin:4px 18px;}
+  .result-detail{font-size:12.5px; color:#C9CFDA; line-height:1.5;}
+  .result-formula{margin-top:10px; font-size:10.5px; color:#6E778A; letter-spacing:.2px;}
+
+  .caveat{
+    margin-top:14px; padding:10px 14px; border-radius:8px;
+    background:var(--panel); border:1px dashed var(--line);
+    font-size:11.5px; color:var(--muted); line-height:1.5;
+  }
+
+  /* ---------- disclaimer / CTA ---------- */
+  .disclaimer{margin-top:22px; padding:18px 22px; border-radius:12px; background:var(--red-tint); display:flex; gap:12px; align-items:flex-start;}
+  .disclaimer-dot{flex:0 0 auto; width:8px; height:8px; border-radius:50%; background:var(--red); margin-top:6px;}
+  .disclaimer p{margin:0; font-size:12.5px; line-height:1.6; color:var(--text);}
+  .disclaimer b{color:var(--dark);}
+  .cta{margin-top:18px; text-align:center; font-size:13px; color:var(--muted);}
+  .cta b{color:var(--text);}
+
+  @media (max-width:560px){
+    .grid{grid-template-columns:1fr;}
+    .h1{font-size:22px;}
+    .scenario{padding:22px 18px 20px;}
+    .result-value{font-size:28px;}
+    .result-row{flex-direction:column; gap:14px;}
+    .result-divider{width:100%; height:1px; margin:0;}
+    .tab-btn{min-width:calc(50% - 4px);}
+  }
+  input:focus-visible{outline:2px solid var(--red); outline-offset:1px;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="wordmark">DSN <span>GROUP</span></div>
+  <div class="kicker">Партнёрский калькулятор</div>
+  <div class="h1">Давайте посчитаем</div>
+  <div class="h1-sub">Выберите модель, которая ближе к вашей — и получите ориентировочный расчёт.</div>
+</div>
+
+<div class="wrap">
+
+  <div class="tabbar" role="tablist">
+    <button class="tab-btn active" data-accent="red"   data-tab="cash"    role="tab">
+      <span class="tab-num">Сценарий 1</span>Быстрый кэш
+    </button>
+    <button class="tab-btn" data-accent="gold"  data-tab="ltv"     role="tab">
+      <span class="tab-num">Сценарий 2</span>Пассивный доход
+    </button>
+    <button class="tab-btn" data-accent="blue"  data-tab="flow"    role="tab">
+      <span class="tab-num">Сценарий 3</span>Масштаб и поток
+    </button>
+    <button class="tab-btn" data-accent="amber" data-tab="product" role="tab">
+      <span class="tab-num">Сценарий 4</span>Товарный рычаг
+    </button>
+  </div>
+
+  <!-- СЦЕНАРИЙ 1: БЫСТРЫЙ КЭШ -->
+  <div class="panel active" data-accent="red" data-panel="cash">
+    <div class="scenario">
+      <div class="scenario-eyebrow">Сценарий 1</div>
+      <div class="scenario-title">Быстрый кэш (апфронт)</div>
+      <span class="scenario-tag">Для брокеров и агентов</span>
+      <p class="scenario-desc">Вы передаёте контакт — мы ведём сделку. Фиксированный бонус за каждую закрытую сделку, без долгого ожидания.</p>
+
+      <div class="grid">
+        <div class="field"><label for="leads">Лидов в месяц</label>
+          <input type="number" id="leads" min="0" max="500" step="1" value="10"></div>
+        <div class="field"><label for="conversion">Конверсия DSN в сделку <span class="unit">(%)</span></label>
+          <input type="number" id="conversion" min="0" max="100" step="1" value="65"></div>
+        <div class="field" style="grid-column:1 / -1;"><label for="fixBonus">Бонус за сделку <span class="unit">($)</span></label>
+          <input type="number" id="fixBonus" min="0" step="10" value="500"></div>
+      </div>
+
+      <div class="result">
+        <div class="result-row">
+          <div class="result-stat">
+            <div class="result-label">В месяц</div>
+            <div class="result-value" id="result1m">$0</div>
+          </div>
+          <div class="result-divider"></div>
+          <div class="result-stat">
+            <div class="result-label">В год</div>
+            <div class="result-value" id="result1y">$0</div>
+          </div>
+        </div>
+        <div class="result-detail" id="details1"></div>
+        <div class="result-formula">лиды × конверсия × бонус за сделку</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- СЦЕНАРИЙ 2: ПАССИВНЫЙ ДОХОД -->
+  <div class="panel" data-accent="gold" data-panel="ltv">
+    <div class="scenario">
+      <div class="scenario-eyebrow">Сценарий 2</div>
+      <div class="scenario-title">Пассивный доход (LTV)</div>
+      <span class="scenario-tag">Для закупщиков и категорийных менеджеров</span>
+      <p class="scenario-desc">Вы знакомите нас с клиентом один раз — и получаете процент с его оборота, пока длится период закрепления.</p>
+
+      <div class="grid">
+        <div class="field"><label for="clients">Крупных клиентов</label>
+          <input type="number" id="clients" min="0" max="100" step="1" value="3"></div>
+        <div class="field"><label for="avgCheck">Средний чек в месяц <span class="unit">($)</span></label>
+          <input type="number" id="avgCheck" min="0" step="500" value="20000"></div>
+        <div class="field"><label for="percentBonus">Партнёрский % от оборота</label>
+          <input type="number" id="percentBonus" min="0" max="100" step="0.1" value="1"></div>
+        <div class="field"><label for="ltvMonths">Период закрепления <span class="unit">(мес.)</span></label>
+          <input type="number" id="ltvMonths" min="1" max="60" step="1" value="12"></div>
+      </div>
+
+      <div class="result">
+        <div class="result-row">
+          <div class="result-stat">
+            <div class="result-label">В месяц</div>
+            <div class="result-value" id="result2m">$0</div>
+          </div>
+          <div class="result-divider"></div>
+          <div class="result-stat">
+            <div class="result-label" id="result2y-label">В год</div>
+            <div class="result-value" id="result2y">$0</div>
+          </div>
+        </div>
+        <div class="result-detail" id="details2"></div>
+        <div class="result-formula">клиенты × средний чек × %  ·  за период — дополнительно × месяцы</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- СЦЕНАРИЙ 3: МАСШТАБ И ПОТОК -->
+  <div class="panel" data-accent="blue" data-panel="flow">
+    <div class="scenario">
+      <div class="scenario-eyebrow">Сценарий 3</div>
+      <div class="scenario-title">Масштаб и поток</div>
+      <span class="scenario-tag">Для логистических партнёров</span>
+      <p class="scenario-desc">Небольшой фикс за отгрузку плюс микро-процент от объёма груза. Ваша главная выгода — растущий поток, а не разовый бонус.</p>
+
+      <div class="grid">
+        <div class="field"><label for="shipments">Отгрузок в месяц</label>
+          <input type="number" id="shipments" min="0" max="1000" step="1" value="20"></div>
+        <div class="field"><label for="shipmentFix">Фикс за отгрузку <span class="unit">($)</span></label>
+          <input type="number" id="shipmentFix" min="0" step="10" value="100"></div>
+        <div class="field" style="grid-column:1 / -1;"><label for="shipmentVolume">Оборот груза в месяц <span class="unit">($)</span></label>
+          <input type="number" id="shipmentVolume" min="0" step="1000" value="200000"></div>
+        <div class="field" style="grid-column:1 / -1;"><label for="microPercent">Микро-процент от оборота <span class="unit">(%)</span></label>
+          <input type="number" id="microPercent" min="0" max="100" step="0.05" value="0.2"></div>
+      </div>
+
+      <div class="result">
+        <div class="result-row">
+          <div class="result-stat">
+            <div class="result-label">В месяц</div>
+            <div class="result-value" id="result3m">$0</div>
+          </div>
+          <div class="result-divider"></div>
+          <div class="result-stat">
+            <div class="result-label">В год</div>
+            <div class="result-value" id="result3y">$0</div>
+          </div>
+        </div>
+        <div class="result-detail" id="details3"></div>
+        <div class="result-formula">(отгрузки × фикс) + (оборот × микро-процент)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- СЦЕНАРИЙ 4: ТОВАРНЫЙ РЫЧАГ -->
+  <div class="panel" data-accent="amber" data-panel="product">
+    <div class="scenario">
+      <div class="scenario-eyebrow">Сценарий 4</div>
+      <div class="scenario-title">Товарный рычаг</div>
+      <span class="scenario-tag">Для розничных партнёров</span>
+      <p class="scenario-desc">Бонус продукцией DSN вместо денег — по оптовой стоимости. Дальше вы реализуете её через свою сеть с собственной наценкой.</p>
+
+      <div class="grid">
+        <div class="field"><label for="baseCash">Базовый бонус деньгами <span class="unit">($)</span></label>
+          <input type="number" id="baseCash" min="0" step="50" value="1000"></div>
+        <div class="field"><label for="multiplier">Множитель при выплате товаром</label>
+          <input type="number" id="multiplier" min="1" step="0.1" value="1.5"></div>
+        <div class="field" style="grid-column:1 / -1;"><label for="retailMarkup">Ваша розничная наценка <span class="unit">(%)</span></label>
+          <input type="number" id="retailMarkup" min="0" max="300" step="5" value="40"></div>
+      </div>
+
+      <div class="result">
+        <div class="result-row">
+          <div class="result-stat">
+            <div class="result-label">За один бонус</div>
+            <div class="result-value" id="result4m">$0</div>
+          </div>
+          <div class="result-divider"></div>
+          <div class="result-stat">
+            <div class="result-label">В год <span style="font-weight:400; text-transform:none; letter-spacing:0;">(если ежемесячно)</span></div>
+            <div class="result-value" id="result4y">$0</div>
+          </div>
+        </div>
+        <div class="result-detail" id="details4"></div>
+        <div class="result-formula">(базовый бонус × множитель) × (1 + наценка)</div>
+      </div>
+      <div class="caveat">Расчёт предполагает продажу всей партии по полной розничной цене. Годовая цифра — если бонус товаром выплачивается каждый месяц; реальная частота может быть другой.</div>
+    </div>
+  </div>
+
+  <div class="disclaimer">
+    <div class="disclaimer-dot"></div>
+    <p><b>Это ориентир, а не гарантия.</b> Точная цифра зависит от вашего реального объёма и модели сотрудничества. Финансовые условия фиксируются в договоре с DSN Group.</p>
+  </div>
+
+  <div class="cta">Готовы обсудить точные цифры? Свяжитесь с <b>вашим менеджером DSN</b>.</div>
+
+</div>
+
+<script>
+  function fmt(n){ return '$' + Math.round(n).toLocaleString('ru-RU').replace(/,/g, ' '); }
+  function num(id){ var v = parseFloat(document.getElementById(id).value); return isNaN(v) || v < 0 ? 0 : v; }
+
+  function calcCash(){
+    var leads = num('leads'), conversion = Math.min(num('conversion'), 100), fixBonus = num('fixBonus');
+    var deals = leads * (conversion / 100);
+    var monthly = deals * fixBonus;
+    document.getElementById('result1m').textContent = fmt(monthly);
+    document.getElementById('result1y').textContent = fmt(monthly * 12);
+    document.getElementById('details1').textContent = 'Из ' + leads + ' лидов в среднем закрывается ' + deals.toFixed(1) + ' сделок в месяц.';
+  }
+
+  function calcLtv(){
+    var clients = num('clients'), avgCheck = num('avgCheck'), percentBonus = Math.min(num('percentBonus'), 100), months = num('ltvMonths') || 12;
+    var monthly = (clients * avgCheck) * (percentBonus / 100);
+    document.getElementById('result2m').textContent = fmt(monthly);
+    document.getElementById('result2y').textContent = fmt(monthly * months);
+    document.getElementById('result2y-label').textContent = months === 12 ? 'В год' : 'За ' + months + ' мес.';
+    document.getElementById('details2').textContent = 'Процент действует ' + months + ' мес. с момента первой оплаты клиента (период закрепления).';
+  }
+
+  function calcFlow(){
+    var shipments = num('shipments'), shipmentFix = num('shipmentFix'), volume = num('shipmentVolume'), microPercent = Math.min(num('microPercent'), 100);
+    var fixTotal = shipments * shipmentFix;
+    var percentTotal = volume * (microPercent / 100);
+    var monthly = fixTotal + percentTotal;
+    document.getElementById('result3m').textContent = fmt(monthly);
+    document.getElementById('result3y').textContent = fmt(monthly * 12);
+    document.getElementById('details3').textContent = 'Из фикса: ' + fmt(fixTotal) + ' в месяц. Из микро-процента: ' + fmt(percentTotal) + ' в месяц.';
+  }
+
+  function calcProduct(){
+    var baseCash = num('baseCash'), multiplier = Math.max(num('multiplier'), 0), markup = Math.min(num('retailMarkup'), 300);
+    var productValue = baseCash * multiplier;
+    var retailValue = productValue * (1 + markup / 100);
+    document.getElementById('result4m').textContent = fmt(retailValue);
+    document.getElementById('result4y').textContent = fmt(retailValue * 12);
+    document.getElementById('details4').textContent = 'Вместо ' + fmt(baseCash) + ' деньгами — товар на ' + fmt(productValue) + ' (опт), который при полной продаже даст ' + fmt(retailValue) + ' в рознице.';
+  }
+
+  ['leads','conversion','fixBonus'].forEach(function(id){ document.getElementById(id).addEventListener('input', calcCash); });
+  ['clients','avgCheck','percentBonus','ltvMonths'].forEach(function(id){ document.getElementById(id).addEventListener('input', calcLtv); });
+  ['shipments','shipmentFix','shipmentVolume','microPercent'].forEach(function(id){ document.getElementById(id).addEventListener('input', calcFlow); });
+  ['baseCash','multiplier','retailMarkup'].forEach(function(id){ document.getElementById(id).addEventListener('input', calcProduct); });
+
+  calcCash(); calcLtv(); calcFlow(); calcProduct();
+
+  // tabs
+  var tabs = document.querySelectorAll('.tab-btn');
+  var panels = document.querySelectorAll('.panel');
+  tabs.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var target = btn.getAttribute('data-tab');
+      tabs.forEach(function(b){ b.classList.toggle('active', b === btn); });
+      panels.forEach(function(p){ p.classList.toggle('active', p.getAttribute('data-panel') === target); });
+    });
+  });
+</script>
+
+</body>
+</html>
